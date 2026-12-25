@@ -1,0 +1,111 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"] }
+  },
+  "tasks": [
+    {
+      "label": "HRIS: Run tests",
+      "detail": "Pick environment, what to run and how",
+      "type": "shell",
+      "command": "& '${workspaceFolder}\\.venv\\Scripts\\python.exe' -m pytest ${input:scope} --env ${input:env} ${input:mode}",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "HRIS: Run tests matching a name",
+      "detail": "Like pytest -k: e.g. TaxCalculator, PAY-101, MyLeaves",
+      "type": "shell",
+      "command": "& '${workspaceFolder}\\.venv\\Scripts\\python.exe' -m pytest -k '${input:name}' --env ${input:env} ${input:mode}",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "HRIS: Run Excel cases of one sheet",
+      "type": "shell",
+      "command": "& '${workspaceFolder}\\.venv\\Scripts\\python.exe' -m pytest tests/excel -k '${input:sheet}' --env ${input:env} ${input:mode}",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "HRIS: Run tests on LIVE (confirmation required)",
+      "detail": "Read-only. You must type the live host name to confirm.",
+      "type": "shell",
+      "command": "& '${workspaceFolder}\\.venv\\Scripts\\python.exe' -m pytest ${input:scope} --env live --confirm-live '${input:liveConfirm}' --headless",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "HRIS: Open HTML report",
+      "type": "shell",
+      "command": "Start-Process '${workspaceFolder}\\reports\\${input:env}\\report.html'",
+      "problemMatcher": []
+    },
+    {
+      "label": "HRIS: Open results folder",
+      "detail": "Excel result workbooks, screenshots, HTML report",
+      "type": "shell",
+      "command": "New-Item -ItemType Directory -Force '${workspaceFolder}\\reports\\${input:env}' | Out-Null; Start-Process '${workspaceFolder}\\reports\\${input:env}'",
+      "problemMatcher": []
+    },
+    {
+      "label": "HRIS: Create / refresh Excel workbooks",
+      "detail": "Adds new screens to the dropdowns; keeps your test rows",
+      "type": "shell",
+      "command": "& '${workspaceFolder}\\.venv\\Scripts\\python.exe' -m tools.excel_template --all --refresh",
+      "problemMatcher": []
+    },
+    {
+      "label": "HRIS: Setup (create .venv and install)",
+      "detail": "One-time: creates the Python environment and installs requirements",
+      "type": "shell",
+      "command": "if (-not (Test-Path '${workspaceFolder}\\.venv')) { python -m venv '${workspaceFolder}\\.venv' }; & '${workspaceFolder}\\.venv\\Scripts\\python.exe' -m pip install -r '${workspaceFolder}\\requirements.txt'",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "env", "type": "pickString", "description": "Environment",
+      "options": ["dev", "staging", "demo"], "default": "staging"
+    },
+    {
+      "id": "scope", "type": "pickString", "description": "What to run",
+      "options": [
+        { "label": "Everything", "value": "" },
+        { "label": "Quick check (smoke)", "value": "-m smoke" },
+        { "label": "Excel test cases", "value": "tests/excel" },
+        { "label": "Sidebar: every link", "value": "tests/navigation" },
+        { "label": "Login / logout", "value": "tests/auth" },
+        { "label": "Module: Dashboard", "value": "tests/dashboard" },
+        { "label": "Module: People", "value": "tests/people" },
+        { "label": "Module: Attendance & Leaves", "value": "tests/attendance_leaves" },
+        { "label": "Module: Payroll", "value": "tests/payroll" },
+        { "label": "Module: Travel & Expenses", "value": "tests/travel_expenses" },
+        { "label": "Module: Performance", "value": "tests/performance" },
+        { "label": "Module: Learning & Development", "value": "tests/learning" },
+        { "label": "Module: Recruitment & Onboarding", "value": "tests/recruitment" },
+        { "label": "Module: Offboarding", "value": "tests/offboarding" },
+        { "label": "Module: Facilities & Inventory", "value": "tests/facilities" },
+        { "label": "Module: Communication", "value": "tests/communication" },
+        { "label": "Module: Settings", "value": "tests/settings" },
+        { "label": "Unit tests (no browser)", "value": "tests/unit" }
+      ],
+      "default": "-m smoke"
+    },
+    {
+      "id": "mode", "type": "pickString", "description": "How to run",
+      "options": [
+        { "label": "Fast: hidden browsers, 3 in parallel", "value": "--headless -n 3" },
+        { "label": "Watch: visible browser, one at a time", "value": "" }
+      ],
+      "default": "--headless -n 3"
+    },
+    {
+      "id": "sheet", "type": "pickString", "description": "Excel sheet (module)",
+      "options": ["Dashboard", "People", "Attendance", "Payroll", "Travel", "Performance", "Learning",
+                  "Recruitment", "Offboarding", "Facilities", "Communication", "Settings"]
+    },
+    { "id": "name", "type": "promptString", "description": "Test name or Case ID contains (e.g. TaxCalculator, PAY-101)" },
+    { "id": "liveConfirm", "type": "promptString", "description": "LIVE run: type the live host name to confirm (mypeoplehub.com)" }
+  ]
+}

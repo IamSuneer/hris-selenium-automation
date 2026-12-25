@@ -1,0 +1,3 @@
+[
+  {"case": "unknown user", "username": "no.such.user@example.com", "password": "WrongPass#123", "expected": ""}
+]
